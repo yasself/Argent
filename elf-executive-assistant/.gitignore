@@ -7,4 +7,3 @@ keystore.properties
 .idea/
 *.iml
 .kotlin/
-captures/
