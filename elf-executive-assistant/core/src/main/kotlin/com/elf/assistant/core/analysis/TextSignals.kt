@@ -18,11 +18,11 @@ object TextSignals {
     }
 
     private val quoteMarkers = listOf(
-        Regex("(?m)^\\s*-{3,}\\s*(original message|message d'origine|message original|forwarded message|message transfere).*$"),
-        Regex("(?m)^\\s*_{8,}\\s*$"),
-        Regex("(?m)^\\s*(de|from)\\s*:.{3,}$"),
-        Regex("(?m)^\\s*le .{6,90} a ecrit\\s*:"),
-        Regex("(?m)^\\s*on .{6,90} wrote\\s*:"),
+        Regex("(?m)^[ \\t]*-{3,}\\s*(original message|message d'origine|message original|forwarded message|message transfere).*$"),
+        Regex("(?m)^[ \\t]*_{8,}\\s*$"),
+        Regex("(?m)^[ \\t]*(de|from)\\s*:.{3,}$"),
+        Regex("(?m)^[ \\t]*le .{6,90} a ecrit\\s*:"),
+        Regex("(?m)^[ \\t]*on .{6,90} wrote\\s*:"),
     )
 
     /** Retire l'historique cité pour n'analyser que le nouveau contenu. */
@@ -60,7 +60,7 @@ object TextSignals {
     val tender = r("appels? d'offres|\\btender|\\brfp\\b|soumission|cautionnement|cahier des charges|adjudication")
     val regulatory = r("reglementaire|regulatory|\\bamm\\b|\\bammps\\b|pharmacovigilance|\\bgmp\\b|\\bbpf\\b|rappel de lot|batch recall|\\bctd\\b|non-conformite|inspection")
     val stock = r("rupture|stock-?out|penurie|shortage|couverture de stock|stock (critique|de securite)|out of stock")
-    val finance = r("paiement|\\bpayment|facture|invoice|\\bbudget|lettre de credit|letter of credit|virement|surcout|\\d[\\d .,]*\\s?(mad|dh|dhs|eur|usd|euros?|k€|€|\\$)|(€|\\$)\\s?\\d")
+    val finance = r("paiement|\\bpayment|facture|invoice|\\bbudget|lettre de credit|letter of credit|virement|surcout|\\d[\\d .,]{0,20}\\s?(mad|dh|dhs|eur|usd|euros?|k€|€|\\$)|(€|\\$)\\s?\\d")
     val supplier = r("fournisseur|supplier|purchase order|bon de commande|\\bmoq\\b|lead time|principe actif|production slot")
     val commercial = r("contrat|contract|\\bclient\\b|\\bclients\\b|customer|distribut|licen[cs]e|partenariat|partnership|part de marche")
     val automated = r("no-?reply|do-?not-?reply|ne-?pas-?repondre|newsletter|notifications?@|mailer-daemon|postmaster|noreply")

@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
 private val TABS = listOf(Triple("today", "Journée", R.drawable.ic_today), Triple("dossiers", "Dossiers", R.drawable.ic_list), Triple("assistant", "Assistant", R.drawable.ic_spark), Triple("settings", "Réglages", R.drawable.ic_settings))
 private val ROUTES = setOf("today", "dossiers", "assistant", "settings", "changes")
+private val DOSSIER = Regex("dossier/[^/?#]+")
 
 @Composable
 private fun Shell(vm: ElfViewModel, pending: MutableStateFlow<String?>) {
@@ -65,11 +66,11 @@ private fun Shell(vm: ElfViewModel, pending: MutableStateFlow<String?>) {
     val msg by vm.message.collectAsStateWithLifecycle()
     val asked by pending.collectAsStateWithLifecycle()
     val board by vm.board.collectAsStateWithLifecycle()
+    // La navigation n'existe qu'une fois le tableau chargé : rien ne doit y toucher avant.
+    val b = board ?: return Box(Modifier.fillMaxSize().background(tones.bg))
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
-    // L'activité est exportée : seules des destinations connues sont acceptées.
-    LaunchedEffect(asked) { asked?.let { r -> if (r in ROUTES || r.startsWith("dossier/")) nav.navigate(r) { launchSingleTop = true }; pending.value = null } }
 
     fun openDossier(id: String) = nav.navigate("dossier/" + Uri.encode(id))
     Scaffold(
@@ -86,7 +87,6 @@ private fun Shell(vm: ElfViewModel, pending: MutableStateFlow<String?>) {
             }
         },
     ) { pad ->
-        val b = board ?: return@Scaffold
         NavHost(nav, "today", Modifier.padding(pad), enterTransition = { fadeIn() }, exitTransition = { fadeOut() }) {
             composable("today") { TodayScreen(vm, b, ::openDossier, { nav.navigate("changes") }) }
             composable("dossiers") { DossiersScreen(b, ::openDossier) }
@@ -96,5 +96,7 @@ private fun Shell(vm: ElfViewModel, pending: MutableStateFlow<String?>) {
             composable("settings") { SettingsHome(vm, b) { nav.navigate("settings/$it") } }
             composable("settings/{section}") { e -> SettingsSection(vm, b, e.arguments?.getString("section").orEmpty(), nav::popBackStack) }
         }
+        // Après NavHost, qui définit le graphe. L'activité est exportée : seules des destinations connues sont acceptées.
+        LaunchedEffect(asked) { asked?.let { r -> if (r in ROUTES || DOSSIER.matches(r)) nav.navigate(r) { launchSingleTop = true }; pending.value = null } }
     }
 }

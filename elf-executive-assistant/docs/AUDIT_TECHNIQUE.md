@@ -68,6 +68,17 @@ Toutes sont **déléguées** et **en lecture seule**. La colonne administrateur 
 
 Votre organisation peut exiger un accord administrateur même pour les permissions du mode B : c'est un réglage du tenant.
 
+Autorisations Android présentes dans l'APK (manifeste fusionné) :
+
+| Autorisation | Usage |
+|---|---|
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Connexion Microsoft et appels Graph |
+| `POST_NOTIFICATIONS` | Briefings et alertes critiques ; demandée à l'utilisateur |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` | Ajoutées par WorkManager pour la synchronisation planifiée |
+| `NFC` | Ajoutée par une dépendance de MSAL (YubiKit) pour les clés de sécurité ; ELF ne l'utilise pas |
+
+Ni contacts, ni stockage, ni accessibilité, ni lecture des notifications.
+
 ## Android
 
 - [Glance 1.2.0](https://developer.android.com/jetpack/androidx/releases/glance), stable depuis le 26 août 2026.

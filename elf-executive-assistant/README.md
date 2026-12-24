@@ -59,7 +59,7 @@ Un destinataire de délégation n'est proposé que si sa responsabilité est **c
 ## Limitations
 
 - **Aucune connexion à un vrai compte Microsoft 365 n'a été testée**, ni l'API Copilot réelle. Les échanges ont été vérifiés face à un serveur simulé d'après la documentation.
-- Pas d'essai sur un S24 Ultra ni dans le lanceur One UI.
+- Essais menés sur un émulateur Android 16, pas sur un S24 Ultra ni dans le lanceur One UI. La consommation de batterie n'a pas été mesurée.
 - Les priorités et l'historique de Copilot dans Outlook ne sont pas accessibles ; voir l'audit.
 - Le moteur local repose sur des règles et un lexique. Il peut manquer une demande implicite ou mal lire une formulation ambiguë. Les durées sont des estimations forfaitaires.
 - Les dates chiffrées sont lues au format jour/mois, y compris dans les emails anglais.

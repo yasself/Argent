@@ -144,3 +144,25 @@ class EngineTest {
         assertEquals("jamais de sortie IA hors mode A", Engine.LOCAL, run(m, ai = listOf(a)).single().engine)
     }
 }
+
+/** Garde-fou de batterie : volume d'un mois chargé et contenus défavorables aux expressions régulières. */
+class LoadTest {
+    private val at = LocalDateTime.of(2026, 12, 22, 9, 0).atZone(ZoneId.of("Africa/Casablanca")).toInstant()
+    private fun time(label: String, limitMs: Long, block: () -> Unit) {
+        val t = System.nanoTime(); block(); val ms = (System.nanoTime() - t) / 1_000_000
+        println("CHARGE $label : $ms ms"); assertTrue("$label : $ms ms", ms < limitMs)
+    }
+
+    @Test fun moisCharge() {
+        val para = "Bonjour, pouvez-vous confirmer l'offre du fournisseur avant le 28 décembre ? Le stock de sécurité baisse et la facture de 120 000 MAD reste ouverte.\n"
+        val mails = (1..1200).map { mail("c${it / 3}", para.repeat(12), "2026-12-%02dT%02d:00".format(1 + it % 21, 8 + it % 10), subject = "Dossier ${it / 3}") }
+        repeat(2) { time("1200 messages de 2 Ko, passage ${it + 1}", 8_000) { assertTrue(PriorityEngine(Settings(), at).analyze(mails).isNotEmpty()) } }
+    }
+
+    @Test fun contenusPathologiques() {
+        listOf("sauts de ligne" to "\n", "espaces" to " ", "tirets" to "-", "chiffres" to "1 ", "de" to "de le ").forEach { (n, unit) ->
+            val body = unit.repeat(8000 / unit.length)
+            time(n, 1_000) { PriorityEngine(Settings(), at).analyze(listOf(mail("x", body, "2026-12-21T10:00"))) }
+        }
+    }
+}
