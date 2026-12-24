@@ -83,6 +83,23 @@ class SyncTest {
         assertTrue(r.repo.board.first().changes.any { it.kind == ChangeKind.REOPENED })
     }
 
+    @Test fun actionImmediatePendantUneSynchronisation() = runBlocking {
+        seed(); r.repo.sync(SyncReason.MANUAL)
+        r.fake.fail = { if ("calendarView" in it) MockResponse.Builder().body("{\"value\":[]}").headersDelay(3, java.util.concurrent.TimeUnit.SECONDS).build() else null }
+        val sync = async(Dispatchers.IO) { r.repo.sync(SyncReason.PERIODIC) }
+        delay(500)
+        withTimeout(1500) { r.repo.act("mail:c1", ActionType.DONE) }
+        assertTrue(sync.isActive); sync.await()
+        assertEquals(DossierStatus.DONE, r.repo.board.first().dossiers.first { it.id == "mail:c1" }.status)
+    }
+
+    @Test fun copieReconnueDesLaPremiereAnalyse() = runBlocking {
+        r.fake.mail("m9", "c9", "Info", "Paul, pouvez-vous confirmer ?", "2026-03-04T08:00:00Z", to = "paul@x.example")
+        r.fake.inbox[0] = r.fake.inbox[0].replace("\"ccRecipients\":[]", "\"ccRecipients\":[{\"emailAddress\":{\"name\":\"Moi\",\"address\":\"moi@x.example\"}}]")
+        r.repo.sync(SyncReason.MANUAL)
+        assertEquals(DossierStatus.INFO, r.repo.board.first().dossiers.first { it.id == "mail:c9" }.status)
+    }
+
     @Test fun horsLigneConserveEtSignale() = runBlocking {
         seed(); r.repo.sync(SyncReason.MANUAL); val last = r.real.meta().lastSync
         r.fake.fail = { MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build() }

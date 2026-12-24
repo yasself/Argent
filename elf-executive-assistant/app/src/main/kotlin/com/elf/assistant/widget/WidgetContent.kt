@@ -221,9 +221,8 @@ private class View(val b: Board, val c: WidgetColors, val zone: ZoneId, val hide
     private fun meetingText(m: Meeting): String {
         val title = if (hide) "Réunion" else m.subject
         return if (m.start <= b.now) "En cours jusqu'à ${Phrases.time(m.end, zone)} · $title" else {
-            val mins = ((m.start.epochSecond - b.now.epochSecond) / 60).toInt()
-            val whenText = if (mins <= 90) "dans ${Phrases.duration(maxOf(mins, 1))}" else moment(m.start)
-            "$whenText · $title"
+            // Heure absolue : un compte à rebours serait faux entre deux rafraîchissements du widget.
+            "${moment(m.start)} · $title"
         }
     }
 

@@ -43,6 +43,8 @@ class AssistantRepository(
     private val onCritical: suspend (List<Dossier>) -> Unit = {},
 ) {
     private val mutex = Mutex()
+    /** Distinct du verrou de synchronisation : une action de l'utilisateur n'attend jamais le réseau. */
+    private val analysis = Mutex()
     /** L'analyse ne s'exécute jamais sur le thread d'affichage. */
     private suspend fun <T> exclusive(f: suspend () -> T): T = withContext(Dispatchers.Default) { mutex.withLock { f() } }
 
@@ -78,7 +80,8 @@ class AssistantRepository(
             SyncOutcome.Done
         } catch (e: CancellationException) { throw e } catch (e: Exception) { failure(w, e, now) }
         // Même hors ligne, les échéances avancent : le classement est toujours recalculé localement.
-        analyze(w, s, announce = outcome == SyncOutcome.Done)
+        // Les réglages sont relus : l'adresse du compte n'est connue qu'après la première collecte.
+        analyze(w, currentSettings(), announce = outcome == SyncOutcome.Done)
         if (outcome == SyncOutcome.Done && s.mode == AssistantMode.COPILOT) runAi(w, s, force = reason == SyncReason.AI_REQUEST)
         onBoardChanged()
         outcome
@@ -161,12 +164,12 @@ class AssistantRepository(
 
     // --- Analyse -----------------------------------------------------------------------------------
 
-    private suspend fun analyze(w: Workspace, s: Settings, announce: Boolean) {
+    private suspend fun analyze(w: Workspace, s: Settings, announce: Boolean): Unit = analysis.withLock {
         val now = clock()
         val before = w.dossiers()
         val after = PriorityEngine(s, now).analyze(w.mails(), w.todos(), w.actions(), w.assessments())
         w.replaceDossiers(after)
-        if (!announce) return
+        if (!announce) return@withLock
         val first = w.dao.kv("analyzed") == null
         val oldMeetings = w.dao.kv("meetings")?.let { runCatching { AppJson.decodeFromString<List<Meeting>>(it) }.getOrNull() }.orEmpty()
         val meetings = w.meetings()
@@ -233,9 +236,9 @@ class AssistantRepository(
 
     // --- Actions locales (jamais transmises à Microsoft 365) ------------------------------------------
 
-    suspend fun act(id: String, type: ActionType, until: Instant? = null, delegateTo: String? = null) = exclusive {
+    suspend fun act(id: String, type: ActionType, until: Instant? = null, delegateTo: String? = null) = withContext(Dispatchers.Default) {
         val s = currentSettings(); val w = workspace(s)
-        val d = w.dossiers().firstOrNull { it.id == id } ?: return@exclusive
+        val d = w.dossiers().firstOrNull { it.id == id } ?: return@withContext
         w.putAction(UserAction(id, type, clock(), until, d.fingerprint, delegateTo ?: d.delegateTo.takeIf { type == ActionType.DELEGATED }))
         analyze(w, s, announce = false)
         onBoardChanged()
@@ -253,7 +256,7 @@ class AssistantRepository(
         val new = rawSettings()
         // Une fenêtre élargie impose une relecture complète.
         if (new.windowDays != old.windowDays || new.includeSubfolders != old.includeSubfolders) open(false).dao.deleteKv("delta:")
-        exclusive { val s = currentSettings(); analyze(workspace(s), s, announce = false) }
+        withContext(Dispatchers.Default) { val s = currentSettings(); analyze(workspace(s), s, announce = false) }
         onBoardChanged()
     }
 
