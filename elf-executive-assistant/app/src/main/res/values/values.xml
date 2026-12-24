@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ELF Executive Assistant</string>
+    <string name="app_short">ELF Assistant</string>
+    <string name="widget_standard">ELF Assistant</string>
+    <string name="widget_compact">ELF Assistant · Compact</string>
+    <string name="widget_executive">ELF Assistant · Exécutif</string>
+    <string name="widget_description">Vos priorités, votre prochaine réunion et vos actions, en un regard.</string>
+    <color name="icon_bg">#FF0B0D12</color>
+    <style name="Theme.Elf" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">@color/icon_bg</item>
+    </style>
+</resources>
